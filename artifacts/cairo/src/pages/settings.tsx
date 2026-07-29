@@ -121,7 +121,7 @@ export default function Settings() {
               <Link2 className="w-5 h-5 text-muted-foreground" /> Integrations
             </CardTitle>
           </div>
-          <p className="text-sm text-muted-foreground mt-2">Connect external tools to give Cairo access to your data. Connections are required for most skills to function.</p>
+          <p className="text-sm text-muted-foreground mt-2">Connect external tools to give Skills access to your data. Connections are required for most skills to function.</p>
         </CardHeader>
         <CardContent className="pt-6">
           {loadingConn ? (

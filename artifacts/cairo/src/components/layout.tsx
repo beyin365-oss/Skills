@@ -19,7 +19,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="h-16 flex items-center px-6 border-b border-sidebar-border">
           <div className="flex items-center gap-2">
             <Activity className="w-6 h-6 text-primary" />
-            <span className="font-bold text-lg tracking-tight uppercase">Cairo<span className="text-primary">.OS</span></span>
+            <span className="font-bold text-lg tracking-tight uppercase">Skills<span className="text-primary">.OS</span></span>
           </div>
         </div>
         <nav className="flex-1 py-4 flex flex-col gap-1 px-3">
