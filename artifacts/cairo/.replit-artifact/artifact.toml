@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Cairo — Universal AI OS"
+version = "1.0.0"
+id = "artifacts/cairo"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24679
+
+[services.development]
+run = "pnpm --filter @workspace/cairo run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/cairo", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/cairo/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24679"
+BASE_PATH = "/"

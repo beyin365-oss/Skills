@@ -3,20 +3,36 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Cairo Universal AI OS API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: workspace
+    description: Workspace settings
+  - name: connections
+    description: Connected integrations
+  - name: actionItems
+    description: Action queue items
+  - name: skills
+    description: Skill catalogue and installations
+  - name: skillRuns
+    description: Skill run history
+  - name: approvals
+    description: Approval inbox
+  - name: reports
+    description: Reports and outcomes
+  - name: dashboard
+    description: Dashboard aggregates
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +40,899 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /workspace:
+    get:
+      operationId: getWorkspace
+      tags: [workspace]
+      summary: Get current workspace settings
+      responses:
+        "200":
+          description: Workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workspace"
+    patch:
+      operationId: updateWorkspace
+      tags: [workspace]
+      summary: Update workspace settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceUpdate"
+      responses:
+        "200":
+          description: Updated workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workspace"
+
+  /connections:
+    get:
+      operationId: listConnections
+      tags: [connections]
+      summary: List all connections
+      responses:
+        "200":
+          description: List of connections
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Connection"
+    post:
+      operationId: createConnection
+      tags: [connections]
+      summary: Create a new connection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConnectionInput"
+      responses:
+        "201":
+          description: Created connection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Connection"
+
+  /connections/{id}:
+    delete:
+      operationId: deleteConnection
+      tags: [connections]
+      summary: Remove a connection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "204":
+          description: Deleted
+
+  /action-items:
+    get:
+      operationId: listActionItems
+      tags: [actionItems]
+      summary: List action queue items
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, done, snoozed, ignored]
+        - name: type
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: number
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: number
+            default: 0
+      responses:
+        "200":
+          description: Action items
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionItemList"
+
+  /action-items/{id}:
+    get:
+      operationId: getActionItem
+      tags: [actionItems]
+      summary: Get action item detail with evidence
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Action item with evidence
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionItemDetail"
+        "404":
+          description: Not found
+
+  /action-items/{id}/feedback:
+    post:
+      operationId: submitFeedback
+      tags: [actionItems]
+      summary: Submit feedback on an action item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeedbackInput"
+      responses:
+        "200":
+          description: Updated action item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionItemDetail"
+
+  /action-items/{id}/draft/regenerate:
+    post:
+      operationId: regenerateDraft
+      tags: [actionItems]
+      summary: Regenerate the AI draft for an action item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Updated draft
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionItemDetail"
+
+  /action-items/summary:
+    get:
+      operationId: getActionItemSummary
+      tags: [actionItems]
+      summary: Get summary counts by status and type
+      responses:
+        "200":
+          description: Action item summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionItemSummary"
+
+  /skills:
+    get:
+      operationId: listSkills
+      tags: [skills]
+      summary: List all skills from catalogue
+      responses:
+        "200":
+          description: Skills
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Skill"
+
+  /skill-installations:
+    get:
+      operationId: listSkillInstallations
+      tags: [skills]
+      summary: List installed skills for workspace
+      responses:
+        "200":
+          description: Skill installations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SkillInstallation"
+    post:
+      operationId: installSkill
+      tags: [skills]
+      summary: Install a skill
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SkillInstallationInput"
+      responses:
+        "201":
+          description: Created installation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SkillInstallation"
+
+  /skill-installations/{id}:
+    patch:
+      operationId: updateSkillInstallation
+      tags: [skills]
+      summary: Update skill installation settings
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SkillInstallationUpdate"
+      responses:
+        "200":
+          description: Updated installation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SkillInstallation"
+    delete:
+      operationId: uninstallSkill
+      tags: [skills]
+      summary: Uninstall a skill
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "204":
+          description: Deleted
+
+  /skill-runs:
+    get:
+      operationId: listSkillRuns
+      tags: [skillRuns]
+      summary: List skill run history
+      parameters:
+        - name: skillId
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: number
+            default: 20
+      responses:
+        "200":
+          description: Skill runs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SkillRun"
+    post:
+      operationId: triggerSkillRun
+      tags: [skillRuns]
+      summary: Trigger a manual skill run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SkillRunInput"
+      responses:
+        "201":
+          description: Started run
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SkillRun"
+
+  /skill-runs/{id}:
+    get:
+      operationId: getSkillRun
+      tags: [skillRuns]
+      summary: Get skill run detail
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Skill run detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SkillRun"
+
+  /approvals:
+    get:
+      operationId: listApprovals
+      tags: [approvals]
+      summary: List pending approvals
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected, expired]
+      responses:
+        "200":
+          description: Approvals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Approval"
+
+  /approvals/{id}/decide:
+    post:
+      operationId: decideApproval
+      tags: [approvals]
+      summary: Approve or reject an action
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalDecision"
+      responses:
+        "200":
+          description: Updated approval
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Approval"
+
+  /reports/weekly:
+    get:
+      operationId: getWeeklyReports
+      tags: [reports]
+      summary: Get weekly run report history
+      responses:
+        "200":
+          description: Weekly reports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WeeklyReport"
+
+  /reports/outcomes:
+    get:
+      operationId: getOutcomeMetrics
+      tags: [reports]
+      summary: Get outcome metrics over time
+      responses:
+        "200":
+          description: Outcome metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutcomeMetrics"
+
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [dashboard]
+      summary: Get command center dashboard summary
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    Workspace:
+      type: object
+      required: [id, name, timezone, deliveryDay, deliveryTime, status, createdAt]
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        timezone:
+          type: string
+        deliveryDay:
+          type: string
+          enum: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
+        deliveryTime:
+          type: string
+        status:
+          type: string
+          enum: [active, paused]
+        notificationEmail:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    WorkspaceUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        timezone:
+          type: string
+        deliveryDay:
+          type: string
+          enum: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
+        deliveryTime:
+          type: string
+        notificationEmail:
+          type: string
+        status:
+          type: string
+          enum: [active, paused]
+
+    Connection:
+      type: object
+      required: [id, provider, status, createdAt]
+      properties:
+        id:
+          type: number
+        provider:
+          type: string
+          enum: [gmail, google_calendar, slack, github, stripe, crm, notion, google_drive]
+        externalAccountId:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [active, error, disconnected, syncing]
+        lastSyncAt:
+          type: ["string", "null"]
+          format: date-time
+        scopes:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    ConnectionInput:
+      type: object
+      required: [provider]
+      properties:
+        provider:
+          type: string
+          enum: [gmail, google_calendar, slack, github, stripe, crm, notion, google_drive]
+        externalAccountId:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+
+    ActionItem:
+      type: object
+      required: [id, type, score, status, reason, createdAt]
+      properties:
+        id:
+          type: number
+        type:
+          type: string
+          enum: [unanswered_inbound, post_meeting_gap, stale_commercial, promise_gap, payment_recovery, deal_risk, churn_risk]
+        score:
+          type: number
+        status:
+          type: string
+          enum: [pending, done, snoozed, ignored]
+        reason:
+          type: string
+        draftText:
+          type: ["string", "null"]
+        dueAt:
+          type: ["string", "null"]
+          format: date-time
+        resolvedAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        contactName:
+          type: ["string", "null"]
+        contactEmail:
+          type: ["string", "null"]
+        subject:
+          type: ["string", "null"]
+        skillId:
+          type: ["string", "null"]
+
+    ActionItemList:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActionItem"
+        total:
+          type: number
+
+    EvidenceItem:
+      type: object
+      required: [id, type, content, occurredAt]
+      properties:
+        id:
+          type: number
+        type:
+          type: string
+          enum: [email, calendar_event, slack_message, crm_note]
+        content:
+          type: string
+        sender:
+          type: ["string", "null"]
+        occurredAt:
+          type: string
+          format: date-time
+        sourceUrl:
+          type: ["string", "null"]
+
+    ActionItemDetail:
+      type: object
+      required: [id, type, score, status, reason, createdAt, evidence, scoreComponents]
+      properties:
+        id:
+          type: number
+        type:
+          type: string
+          enum: [unanswered_inbound, post_meeting_gap, stale_commercial, promise_gap, payment_recovery, deal_risk, churn_risk]
+        score:
+          type: number
+        status:
+          type: string
+          enum: [pending, done, snoozed, ignored]
+        reason:
+          type: string
+        draftText:
+          type: ["string", "null"]
+        dueAt:
+          type: ["string", "null"]
+          format: date-time
+        resolvedAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        contactName:
+          type: ["string", "null"]
+        contactEmail:
+          type: ["string", "null"]
+        subject:
+          type: ["string", "null"]
+        skillId:
+          type: ["string", "null"]
+        evidence:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvidenceItem"
+        scoreComponents:
+          type: object
+          additionalProperties:
+            type: number
+
+    ActionItemSummary:
+      type: object
+      required: [total, pending, done, snoozed, ignored, byType]
+      properties:
+        total:
+          type: number
+        pending:
+          type: number
+        done:
+          type: number
+        snoozed:
+          type: number
+        ignored:
+          type: number
+        byType:
+          type: object
+          additionalProperties:
+            type: number
+
+    FeedbackInput:
+      type: object
+      required: [feedbackType]
+      properties:
+        feedbackType:
+          type: string
+          enum: [done, snoozed, ignored, not_relevant, useful, not_useful]
+        note:
+          type: string
+
+    Skill:
+      type: object
+      required: [id, name, category, objective, requiredConnectors, cadence]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum: [revenue_operations, customer_success, operations, marketing, engineering, executive]
+        objective:
+          type: string
+        requiredConnectors:
+          type: array
+          items:
+            type: string
+        cadence:
+          type: string
+          enum: [daily, weekly, monthly, event_triggered]
+        expectedOutcome:
+          type: string
+        whyPayFor:
+          type: string
+        installCount:
+          type: number
+
+    SkillInstallation:
+      type: object
+      required: [id, skillId, status, createdAt]
+      properties:
+        id:
+          type: number
+        skillId:
+          type: string
+        status:
+          type: string
+          enum: [active, paused]
+        schedule:
+          type: ["string", "null"]
+        deliveryDestination:
+          type: ["string", "null"]
+        lastRunAt:
+          type: ["string", "null"]
+          format: date-time
+        nextRunAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        skill:
+          $ref: "#/components/schemas/Skill"
+
+    SkillInstallationInput:
+      type: object
+      required: [skillId]
+      properties:
+        skillId:
+          type: string
+        schedule:
+          type: string
+        deliveryDestination:
+          type: string
+
+    SkillInstallationUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [active, paused]
+        schedule:
+          type: string
+        deliveryDestination:
+          type: string
+
+    SkillRun:
+      type: object
+      required: [id, skillId, trigger, status, startedAt]
+      properties:
+        id:
+          type: number
+        skillId:
+          type: string
+        trigger:
+          type: string
+          enum: [scheduled, manual, event]
+        status:
+          type: string
+          enum: [queued, running, completed, failed, cancelled]
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: ["string", "null"]
+          format: date-time
+        itemsGenerated:
+          type: ["integer", "null"]
+        itemsActedOn:
+          type: ["integer", "null"]
+        errorMessage:
+          type: ["string", "null"]
+
+    SkillRunInput:
+      type: object
+      required: [skillId]
+      properties:
+        skillId:
+          type: string
+
+    Approval:
+      type: object
+      required: [id, actionType, status, createdAt]
+      properties:
+        id:
+          type: number
+        actionType:
+          type: string
+          enum: [send_email, update_crm, create_task, post_slack]
+        actionPayload:
+          type: object
+          additionalProperties: true
+        status:
+          type: string
+          enum: [pending, approved, rejected, expired]
+        impactSummary:
+          type: ["string", "null"]
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+        decidedAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        actionItemId:
+          type: ["integer", "null"]
+
+    ApprovalDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [approved, rejected]
+        note:
+          type: string
+
+    WeeklyReport:
+      type: object
+      required: [id, weekStartDate, status, totalItems, completedItems, createdAt]
+      properties:
+        id:
+          type: number
+        weekStartDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [pending, completed, failed]
+        totalItems:
+          type: number
+        completedItems:
+          type: number
+        snoozedItems:
+          type: number
+        ignoredItems:
+          type: number
+        topSkills:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    OutcomeMetrics:
+      type: object
+      required: [completionRate, weeklyTrend, topActionTypes, draftUsageRate]
+      properties:
+        completionRate:
+          type: number
+        weeklyTrend:
+          type: array
+          items:
+            $ref: "#/components/schemas/WeeklyTrendPoint"
+        topActionTypes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActionTypeCount"
+        draftUsageRate:
+          type: number
+        estimatedHoursSaved:
+          type: number
+
+    WeeklyTrendPoint:
+      type: object
+      required: [week, completed, generated]
+      properties:
+        week:
+          type: string
+        completed:
+          type: number
+        generated:
+          type: number
+
+    ActionTypeCount:
+      type: object
+      required: [type, count]
+      properties:
+        type:
+          type: string
+        count:
+          type: number
+
+    Dashboard:
+      type: object
+      required: [pendingActions, completionRate, lastRunAt, activeSkills, weeklyBrief, connectionStatus]
+      properties:
+        pendingActions:
+          type: number
+        urgentActions:
+          type: number
+        completionRate:
+          type: number
+        lastRunAt:
+          type: ["string", "null"]
+          format: date-time
+        activeSkills:
+          type: number
+        weeklyBrief:
+          type: ["string", "null"]
+        connectionStatus:
+          type: object
+          additionalProperties:
+            type: string
+        topItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActionItem"
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/SkillRun"

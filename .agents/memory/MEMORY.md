@@ -1,0 +1,1 @@
+- [Cairo build decisions](cairo-build.md) — Zod v3/Orval int fix, decimal rate formatting, seed-on-startup pattern
